@@ -27,18 +27,16 @@
             <p class="status" id="pipelineStatus"></p>
         </div>
         <div class="tool">
-            <h2>Falar com um agente</h2>
-            <p>Conversa direta com qualquer agente da empresa, sem passar pelo conselheiro.</p>
-            <select id="agent"></select>
-            <textarea id="message" rows="2" placeholder="Sua mensagem"></textarea>
-            <button class="primary" id="chatBtn">Enviar</button>
-            <div class="answer md" id="answer" hidden></div>
+            <h2>Conversas</h2>
+            <p>Sofia, sua assessora-chefe, e toda a equipe estão na sala de conversas.</p>
+            <a href="/chat.html"><button class="primary">Abrir conversas</button></a>
         </div>
     </section>
 
     <div class="queue-head">
         <h2>Fila de aprovações</h2>
         <div class="filters" id="filters"></div>
+        <button class="filter" id="cleanupBtn">Limpar fila</button>
     </div>
     <div id="approvals"><p class="empty">Carregando a pauta...</p></div>
 </div>

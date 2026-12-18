@@ -33,7 +33,10 @@ public class GeminiProvider implements AiProvider {
         }
         Map<String, Object> body = Map.of(
                 "systemInstruction", Map.of("parts", List.of(Map.of("text", systemPrompt))),
-                "contents", List.of(Map.of("parts", List.of(Map.of("text", userMessage))))
+                "contents", List.of(Map.of("parts", List.of(Map.of("text", userMessage)))),
+                "generationConfig", Map.of(
+                        "maxOutputTokens", 2048,
+                        "temperature", 0.7)
         );
         RuntimeException lastError = null;
         for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {

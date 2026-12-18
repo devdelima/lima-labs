@@ -41,6 +41,13 @@ public class ApprovalService {
         return saved;
     }
 
+    @Transactional
+    public long cleanup() {
+        long removed = repository.count();
+        repository.deleteAll();
+        return removed;
+    }
+
     private void recordDecision(Approval approval) {
         String path = "decisoes/" + LocalDate.now() + "-" + approval.getId() + ".md";
         String content = """

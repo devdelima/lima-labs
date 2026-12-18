@@ -163,3 +163,9 @@ async function pipeline(){
 document.getElementById('chatBtn').addEventListener('click', chat);
 document.getElementById('pipelineBtn').addEventListener('click', pipeline);
 loadAgents(); loadApprovals();
+
+document.getElementById('cleanupBtn').addEventListener('click', async () => {
+    if (!confirm('Limpar toda a fila de aprovações? As decisões já registradas na memória ficam.')) return;
+    await fetch('/api/approvals/cleanup', {method: 'DELETE'});
+    loadApprovals();
+});

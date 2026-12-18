@@ -2,6 +2,7 @@ package com.devdelima.limalabs.approvals.controller;
 
 import com.devdelima.limalabs.approvals.model.Approval;
 import com.devdelima.limalabs.approvals.service.ApprovalService;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -37,5 +38,11 @@ public class ApprovalController {
     @PostMapping("/{id}/decide")
     public Approval decide(@PathVariable UUID id, @RequestBody Map<String, String> body) {
         return service.decide(id, Boolean.parseBoolean(body.get("approved")), body.get("reason"));
+    }
+
+    @DeleteMapping("/cleanup")
+    public Map<String, Object> cleanup() {
+        long removed = service.cleanup();
+        return Map.of("status", "Fila limpa", "removed", removed);
     }
 }
