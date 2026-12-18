@@ -368,7 +368,7 @@ select:focus {
 }
 
 .btn:disabled {
-    cursor: wait;
+    cursor: not-allowed;
     opacity: .55;
 }
 
@@ -663,6 +663,87 @@ summary:hover {
 
 .idea-field b {
     color: var(--muted);
+}
+
+
+.idea {
+    transition: border-color .16s ease, background .16s ease, transform .16s ease;
+}
+
+.idea.selectable {
+    cursor: pointer;
+}
+
+.idea.selectable:hover {
+    border-color: rgba(53, 224, 161, .5);
+    transform: translateY(-1px);
+}
+
+.idea.selected {
+    background: var(--mint-dark);
+    border-color: var(--mint);
+    box-shadow: 0 0 0 1px rgba(53, 224, 161, .35);
+}
+
+.idea-head {
+    align-items: flex-start;
+    display: flex;
+    gap: 14px;
+    justify-content: space-between;
+}
+
+.idea-check {
+    align-items: center;
+    border: 2px solid var(--line);
+    border-radius: 50%;
+    color: transparent;
+    display: flex;
+    flex: none;
+    font-size: 13px;
+    font-weight: 900;
+    height: 24px;
+    justify-content: center;
+    margin-top: 1px;
+    width: 24px;
+}
+
+.idea.selected .idea-check {
+    background: var(--mint);
+    border-color: var(--mint);
+    color: var(--mint-text);
+}
+
+.idea-selection {
+    align-items: center;
+    background: rgba(13, 53, 40, .42);
+    border: 1px solid rgba(53, 224, 161, .28);
+    border-radius: 13px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 16px;
+    padding: 14px;
+}
+
+.idea-selection-copy {
+    flex: 1 1 190px;
+}
+
+.idea-selection-copy strong {
+    display: block;
+    font-size: 14px;
+}
+
+.idea-selection-copy span {
+    color: var(--muted);
+    display: block;
+    font-size: 12px;
+    line-height: 1.4;
+    margin-top: 3px;
+}
+
+.idea-selection input {
+    flex: 2 1 240px;
 }
 
 .decision {

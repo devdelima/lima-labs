@@ -168,6 +168,8 @@ let timers = [];
 
 let approvals = [];
 let approvalFilter = 'ALL';
+const selectedIdeas = new Map();
+const approvalReasons = new Map();
 
 let currentAgent = 'diretoria/conselheiro';
 let chatHistory = loadChatHistory();
@@ -670,7 +672,7 @@ function ideasInfo(description) {
             .map(([label, regex]) => [label, part.match(regex)?.[1]])
             .filter(([, value]) => value);
 
-        return { title, fields };
+        return { title, fields, raw: part.trim() };
     });
 }
 
@@ -724,9 +726,22 @@ function approvalBody(approval) {
     }
 
     if (ideas) {
-        return ideas.map(idea => `
-      <article class="idea">
-        <h4>${esc(idea.title)}</h4>
+        const selected = selectedIdeasFor(approval.id);
+
+        return ideas.map((idea, index) => `
+      <article
+        class="idea selectable ${selected.has(index) ? 'selected' : ''}"
+        data-select-idea="${index}"
+        data-approval-id="${esc(approval.id)}"
+        role="button"
+        tabindex="0"
+        aria-pressed="${selected.has(index)}"
+        title="Clique para selecionar ou remover"
+      >
+        <div class="idea-head">
+          <h4>${esc(idea.title)}</h4>
+          <span class="idea-check">✓</span>
+        </div>
         ${idea.fields.map(([label, value]) => `
           <div class="idea-field">
             <b>${esc(label)}</b>
@@ -738,6 +753,184 @@ function approvalBody(approval) {
     }
 
     return `<div class="md">${md(approval.description)}</div>`;
+}
+
+function selectedIdeasFor(approvalId) {
+    if (!selectedIdeas.has(approvalId)) {
+        selectedIdeas.set(approvalId, new Set());
+    }
+    return selectedIdeas.get(approvalId);
+}
+
+function approvalReasonInput(approval, placeholder) {
+    return `
+          <input
+            id="reason-${esc(approval.id)}"
+            data-reason-for="${esc(approval.id)}"
+            value="${esc(approvalReasons.get(approval.id) || '')}"
+            placeholder="${esc(placeholder)}"
+          >`;
+}
+
+function decisionFooter(approval) {
+    const ideas = ideasInfo(approval.description);
+
+    if (approval.type === 'IDEAS' && ideas) {
+        const selected = selectedIdeasFor(approval.id);
+
+        return `
+        <div class="idea-selection">
+          <div class="idea-selection-copy">
+            <strong>${selected.size} de 2 ideias selecionadas</strong>
+            <span>Clique em 1 ou 2 cards. Elas serão aprovadas e enviadas para a banca.</span>
+          </div>
+          ${approvalReasonInput(approval, 'Motivo da escolha (opcional)')}
+          <button
+            class="btn btn-primary"
+            type="button"
+            data-approve-selected="${esc(approval.id)}"
+            ${selected.size ? '' : 'disabled'}
+          >
+            Aprovar e enviar à banca
+          </button>
+          <button
+            class="btn btn-danger"
+            type="button"
+            data-discard-ideas="${esc(approval.id)}"
+          >
+            Descartar lista
+          </button>
+        </div>`;
+    }
+
+    return `
+        <div class="decision">
+          ${approvalReasonInput(approval, 'Motivo da decisão — a empresa aprende com ele')}
+          ${approval.type === 'IDEA' ? `
+          <button
+            class="btn btn-primary"
+            type="button"
+            data-produce="${esc(approval.id)}"
+          >
+            Aprovar e produzir
+          </button>` : ''}
+          <button
+            class="btn ${approval.type === 'IDEA' ? 'btn-ghost' : 'btn-primary'}"
+            type="button"
+            data-decide="true"
+            data-id="${esc(approval.id)}"
+          >
+            Aprovar
+          </button>
+          <button
+            class="btn btn-danger"
+            type="button"
+            data-decide="false"
+            data-id="${esc(approval.id)}"
+          >
+            Negar
+          </button>
+        </div>`;
+}
+
+async function decideApproval(id, approved, reason) {
+    await api(`/api/approvals/${id}/decide`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ approved, reason })
+    });
+    selectedIdeas.delete(id);
+    approvalReasons.delete(id);
+}
+
+async function approveSelectedIdeas(approval, button) {
+    const ideas = ideasInfo(approval.description) || [];
+    const selected = [...selectedIdeasFor(approval.id)]
+        .sort((a, b) => a - b)
+        .map(index => ideas[index])
+        .filter(Boolean);
+
+    if (!selected.length) return;
+
+    const reason = approvalReasons.get(approval.id)?.trim();
+    button.disabled = true;
+    button.textContent = 'Enviando para a banca...';
+
+    try {
+        for (const idea of selected) {
+            await api('/api/agents/board', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ idea: idea.raw })
+            });
+        }
+
+        const titles = selected.map(idea => idea.title).join('; ');
+        await decideApproval(
+            approval.id,
+            true,
+            `Ideias selecionadas pelo CEO: ${titles}` +
+            (reason ? `. Motivo: ${reason}` : '')
+        );
+
+        await loadMesa();
+        refreshCompanyStatus();
+        alert(
+            selected.length === 1
+                ? 'Ideia aprovada e enviada para a banca.'
+                : 'As 2 ideias foram aprovadas. A banca julga uma de cada vez.'
+        );
+    } catch (error) {
+        alert(`Não consegui enviar para a banca: ${error.message}`);
+        button.disabled = false;
+        button.textContent = 'Aprovar e enviar à banca';
+    }
+}
+
+function extractBoardIdea(description) {
+    const raw = String(description || '')
+        .match(/Ideia avaliada:\s*([\s\S]*?)(?=\n##\s|$)/i)?.[1]
+        ?.trim() || '';
+
+    const firstLine = raw.split('\n')[0] || 'Ideia aprovada';
+    const title = firstLine
+        .replace(/^IDEIA\s+\d+\s*[—\-:]?\s*/i, '')
+        .trim();
+
+    return {
+        title: title || 'Ideia aprovada',
+        description: raw || title
+    };
+}
+
+async function approveAndProduce(approval, button) {
+    const idea = extractBoardIdea(approval.description);
+    const reason = approvalReasons.get(approval.id)?.trim();
+
+    button.disabled = true;
+    button.textContent = 'Iniciando produção...';
+
+    try {
+        await api('/api/production', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(idea)
+        });
+
+        await decideApproval(
+            approval.id,
+            true,
+            reason || `Aprovado pelo CEO para produção: ${idea.title}`
+        );
+
+        await loadMesa();
+        refreshCompanyStatus();
+        alert('Produção iniciada. Hefesto e o time já estão trabalhando.');
+    } catch (error) {
+        alert(`Não consegui iniciar a produção: ${error.message}`);
+        button.disabled = false;
+        button.textContent = 'Aprovar e produzir';
+    }
 }
 
 function renderApprovals() {
@@ -772,50 +965,96 @@ function renderApprovals() {
       <div>
         <h3>${esc(approval.title)}</h3>
         ${approvalBody(approval)}
-
-        <div class="decision">
-          <input
-            id="reason-${esc(approval.id)}"
-            placeholder="Motivo da decisão — a empresa aprende com ele"
-          >
-          <button
-            class="btn btn-primary"
-            type="button"
-            data-decide="true"
-            data-id="${esc(approval.id)}"
-          >
-            Aprovar
-          </button>
-          <button
-            class="btn btn-danger"
-            type="button"
-            data-decide="false"
-            data-id="${esc(approval.id)}"
-          >
-            Negar
-          </button>
-        </div>
+        ${decisionFooter(approval)}
       </div>
     </article>
   `).join('');
 
+    box.querySelectorAll('[data-reason-for]').forEach(input => {
+        input.addEventListener('input', () => {
+            approvalReasons.set(input.dataset.reasonFor, input.value);
+        });
+    });
+
+    box.querySelectorAll('[data-select-idea]').forEach(card => {
+        const toggle = () => {
+            const approvalId = card.dataset.approvalId;
+            const index = Number(card.dataset.selectIdea);
+            const selected = selectedIdeasFor(approvalId);
+
+            if (selected.has(index)) {
+                selected.delete(index);
+            } else if (selected.size >= 2) {
+                alert('Você pode aprovar no máximo 2 ideias desta lista.');
+                return;
+            } else {
+                selected.add(index);
+            }
+
+            renderApprovals();
+        };
+
+        card.addEventListener('click', toggle);
+        card.addEventListener('keydown', event => {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                toggle();
+            }
+        });
+    });
+
+    box.querySelectorAll('[data-approve-selected]').forEach(button => {
+        button.addEventListener('click', () => {
+            const approval = approvals.find(
+                item => item.id === button.dataset.approveSelected
+            );
+            if (approval) approveSelectedIdeas(approval, button);
+        });
+    });
+
+    box.querySelectorAll('[data-discard-ideas]').forEach(button => {
+        button.addEventListener('click', async () => {
+            const id = button.dataset.discardIdeas;
+            if (!confirm('Descartar todas as ideias desta lista?')) return;
+
+            button.disabled = true;
+            try {
+                await decideApproval(
+                    id,
+                    false,
+                    approvalReasons.get(id)?.trim() ||
+                    'Lista descartada pelo CEO'
+                );
+                await loadMesa();
+            } catch (error) {
+                alert(`Não consegui descartar a lista: ${error.message}`);
+                button.disabled = false;
+            }
+        });
+    });
+
+    box.querySelectorAll('[data-produce]').forEach(button => {
+        button.addEventListener('click', () => {
+            const approval = approvals.find(
+                item => item.id === button.dataset.produce
+            );
+            if (approval) approveAndProduce(approval, button);
+        });
+    });
+
     box.querySelectorAll('[data-decide]').forEach(button => {
         button.addEventListener('click', async () => {
             const id = button.dataset.id;
-            const reason = document.getElementById(`reason-${id}`)?.value || '';
+            const reason = approvalReasons.get(id) || '';
 
             button.disabled = true;
 
             try {
-                await api(`/api/approvals/${id}/decide`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        approved: button.dataset.decide === 'true',
-                        reason
-                    })
-                });
-
+                await decideApproval(
+                    id,
+                    button.dataset.decide === 'true',
+                    reason
+                );
                 await loadMesa();
             } catch (error) {
                 alert(`Não consegui registrar a decisão: ${error.message}`);
