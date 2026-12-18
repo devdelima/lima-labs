@@ -3,51 +3,72 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Lima Labs — Mesa do CEO</title>
+    <title>Lima Labs</title>
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,900&family=Archivo:wght@400;500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/css/panel.css">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+            href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap"
+            rel="stylesheet"
+    >
+
+    <link rel="stylesheet" href="/css/app.css">
 </head>
 <body>
-<div class="wrap">
-    <header>
-        <div>
-            <div class="brand">Lima<span>.</span>Labs</div>
-            <p class="motto">Uma empresa de agentes. Um CEO humano. Esta é a sua mesa.</p>
+<div class="app">
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-mark">L</div>
+            <div>
+                <strong>Lima<span>.</span>Labs</strong>
+                <small>Empresa de agentes</small>
+            </div>
         </div>
-        <div class="queue-count"><b id="count">–</b><small>decisões esperando você</small></div>
-    </header>
 
-    <nav class="main-nav">
-        <a href="/" class="active">Mesa do CEO</a>
-        <a href="/office.html">Escritório</a>
-        <a href="/chat.html">Conversas</a>
-        <a href="/meeting.html">Sala de Reunião</a>
-    </nav>
+        <nav class="nav" aria-label="Navegação principal">
+            <button type="button" data-view="mesa" class="active">
+                <span>◈</span> Mesa do CEO
+            </button>
+            <button type="button" data-view="office">
+                <span>▦</span> Escritório
+            </button>
+            <button type="button" data-view="chat">
+                <span>◐</span> Conversas
+            </button>
+            <button type="button" data-view="meeting">
+                <span>◎</span> Reunião
+            </button>
+        </nav>
 
-    <section class="tools">
-        <div class="tool">
-            <h2>Pipeline de ideias</h2>
-            <p>Vega propõe cinco ideias e a banca julga a primeira. O veredito cai na fila abaixo.</p>
-            <input id="focus" placeholder="Foco da pesquisa (opcional)">
-            <button class="primary" id="pipelineBtn">Disparar pipeline</button>
-            <p class="status" id="pipelineStatus"></p>
+        <div class="sidebar-footer">
+            <span class="status-dot" id="statusDot"></span>
+            <span id="statusText">Empresa em repouso</span>
         </div>
-        <div class="tool">
-            <h2>Escritório</h2>
-            <p>Veja a empresa trabalhando ao vivo: quem está em cada mesa, fazendo o quê.</p>
-            <a href="/office.html"><button class="primary">Ver escritório</button></a>
-            <a href="/meeting.html"><button class="filter">Convocar reunião</button></a>
-        </div>
-    </section>
+    </aside>
 
-    <div class="queue-head">
-        <h2>Fila de aprovações</h2>
-        <div class="filters" id="filters"></div>
-        <button class="filter" id="cleanupBtn">Limpar fila</button>
-    </div>
-    <div id="approvals"><p class="empty">Carregando a pauta...</p></div>
+    <main class="main">
+        <header class="topbar">
+            <div>
+                <p class="eyebrow" id="pageEyebrow">Lima Labs</p>
+                <h1 id="pageTitle">Mesa do CEO</h1>
+                <p class="page-subtitle" id="pageSubtitle">
+                    Decisões, ideias e próximos passos.
+                </p>
+            </div>
+
+            <div class="ceo-chip">
+                <span class="avatar small">D</span>
+                <div>
+                    <strong>Daniel de Lima</strong>
+                    <small>CEO</small>
+                </div>
+            </div>
+        </header>
+
+        <section id="view" class="view"></section>
+    </main>
 </div>
-<script src="/js/panel.js"></script>
+
+<script src="/js/app.js"></script>
 </body>
 </html>
