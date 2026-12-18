@@ -4,6 +4,7 @@ import com.devdelima.limalabs.agents.service.AgentChatService;
 import com.devdelima.limalabs.agents.service.AgentRegistry;
 import com.devdelima.limalabs.agents.service.BoardService;
 import com.devdelima.limalabs.agents.service.IdeaResearchService;
+import com.devdelima.limalabs.orchestration.service.IdeaPipelineService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -21,13 +22,16 @@ public class AgentController {
     private final AgentChatService chat;
     private final BoardService board;
     private final IdeaResearchService research;
+    private final IdeaPipelineService pipeline;
 
     public AgentController(AgentRegistry registry, AgentChatService chat,
-                           BoardService board, IdeaResearchService research) {
+                           BoardService board, IdeaResearchService research,
+                           IdeaPipelineService pipeline) {
         this.registry = registry;
         this.chat = chat;
         this.board = board;
         this.research = research;
+        this.pipeline = pipeline;
     }
 
     @GetMapping
@@ -52,5 +56,12 @@ public class AgentController {
         String focus = request == null ? null : request.get("focus");
         research.research(focus);
         return Map.of("status", "Pesquisa iniciada. As ideias caem na fila de aprovações.");
+    }
+
+    @PostMapping("/pipeline")
+    public Map<String, String> pipeline(@RequestBody(required = false) Map<String, String> request) {
+        String focus = request == null ? null : request.get("focus");
+        pipeline.run(focus);
+        return Map.of("status", "Pipeline iniciado: pesquisador propõe, banca julga a primeira ideia, veredito na fila.");
     }
 }
