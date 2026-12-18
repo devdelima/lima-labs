@@ -4,6 +4,9 @@ import com.devdelima.limalabs.aiprovider.service.AiProvider;
 import com.devdelima.limalabs.memory.service.MemoryService;
 import org.springframework.stereotype.Service;
 
+import java.util.Comparator;
+import java.util.List;
+
 @Service
 public class AgentChatService {
 
@@ -19,10 +22,30 @@ public class AgentChatService {
 
     public String talkTo(String agentName, String message) {
         String definition = registry.definition(agentName);
-        String identity = memory.exists("empresa/identidade.md")
-                ? memory.read("empresa/identidade.md")
-                : "";
-        String systemPrompt = definition + "\n\n## Contexto da empresa\n" + identity;
-        return provider.chat(systemPrompt, message);
+        StringBuilder context = new StringBuilder(definition);
+        if (memory.exists("empresa/identidade.md")) {
+            context.append("\n\n## Contexto da empresa\n")
+                    .append(memory.read("empresa/identidade.md"));
+        }
+        String decisions = recentDecisions();
+        if (!decisions.isBlank()) {
+            context.append("\n\n## Decisões recentes do CEO (aprenda com elas)\n")
+                    .append(decisions);
+        }
+        return provider.chat(context.toString(), message);
+    }
+
+    private String recentDecisions() {
+        List<String> files = memory.list("decisoes").stream()
+                .sorted(Comparator.reverseOrder())
+                .limit(5)
+                .toList();
+        StringBuilder sb = new StringBuilder();
+        for (String file : files) {
+            String content = memory.read(file);
+            String summary = content.length() > 600 ? content.substring(0, 600) : content;
+            sb.append(summary).append("\n---\n");
+        }
+        return sb.toString();
     }
 }
