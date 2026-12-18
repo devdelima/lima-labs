@@ -1,20 +1,11 @@
 const PEOPLE = {
-    'diretoria/conselheiro':        {name:'Atlas',    role:'Assessor-chefe',         group:'Diretoria'},
-    'diretoria/planejador':         {name:'Orion',    role:'Planejador estratégico', group:'Diretoria'},
-    'pesquisa/mercado':             {name:'Vega',     role:'Pesquisadora de mercado',group:'Pesquisa'},
-    'pesquisa/banca/cliente-cetico':{name:'Sísifo',   role:'Cliente cético',         group:'Banca de validação'},
-    'pesquisa/banca/financeiro':    {name:'Midas',    role:'Financeiro',             group:'Banca de validação'},
-    'pesquisa/banca/tecnico':       {name:'Hefesto',  role:'Técnico',                group:'Banca de validação'},
-    'pesquisa/banca/concorrente':   {name:'Ares',     role:'Concorrente',            group:'Banca de validação'},
-    'pesquisa/banca/mercado':       {name:'Hermes',   role:'Mercado',                group:'Banca de validação'},
-    'pesquisa/banca/vendas':        {name:'Ícaro',    role:'Vendas',                 group:'Banca de validação'},
-    'pesquisa/banca/risco':         {name:'Cassandra',role:'Risco',                  group:'Banca de validação'},
-    'pesquisa/banca/produto':       {name:'Atena',    role:'Produto',                group:'Banca de validação'},
-    'pesquisa/banca/operacao':      {name:'Prometeu', role:'Operação',               group:'Banca de validação'},
-    'pesquisa/banca/visionario':    {name:'Aurora',   role:'Visionária',             group:'Banca de validação'},
+    'diretoria/conselheiro':   {name:'Atlas',   role:'Assessor-chefe',          group:'Diretoria'},
+    'diretoria/planejador':    {name:'Orion',   role:'Planejador estratégico',  group:'Diretoria'},
+    'pesquisa/mercado':        {name:'Vega',    role:'Pesquisadora de mercado', group:'Lideranças'},
+    'engenharia/hefesto':      {name:'Hefesto', role:'Tech Lead',               group:'Lideranças'},
 };
 let current = 'diretoria/conselheiro';
-const history = {};
+const history = JSON.parse(sessionStorage.getItem('lima-chat') || '{}');
 const esc = s => (s||'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function inline(s){
     return esc(s).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
@@ -32,13 +23,12 @@ function md(text){
     }
     close(); return html;
 }
-async function loadAgents(){
-    const agents = await (await fetch('/api/agents')).json();
+function saveHistory(){
+    sessionStorage.setItem('lima-chat', JSON.stringify(history));
+}
+function loadAgents(){
     const groups = {};
-    agents.forEach(a => {
-        const p = PEOPLE[a] || {name:a, role:'Agente', group:'Outros'};
-        (groups[p.group] ||= []).push({id:a, ...p});
-    });
+    Object.entries(PEOPLE).forEach(([id, p]) => (groups[p.group] ||= []).push({id, ...p}));
     document.getElementById('agentList').innerHTML = Object.entries(groups).map(([g, list]) => `
     <p class="group">${g}</p>
     ${list.map(p=>`
@@ -51,7 +41,7 @@ async function loadAgents(){
 }
 function select(id){
     current = id;
-    const p = PEOPLE[id] || {name:id, role:'Agente'};
+    const p = PEOPLE[id];
     document.getElementById('agentName').textContent = p.name;
     document.getElementById('agentRole').textContent = p.role;
     document.getElementById('avatar').textContent = p.name[0];
@@ -80,7 +70,7 @@ async function send(){
     const text = input.value.trim();
     if(!text) return;
     (history[current] ||= []).push({from:'ceo', text});
-    input.value = ''; renderMessages();
+    input.value = ''; saveHistory(); renderMessages();
     const btn = document.querySelector('#composer button');
     btn.disabled = true; btn.textContent = 'Pensando...';
     try{
@@ -92,17 +82,13 @@ async function send(){
         history[current].push({from:'agent', text:'Falha de conexão com o provedor. Tente de novo em instantes.'});
     }
     btn.disabled = false; btn.textContent = 'Enviar';
-    renderMessages();
+    saveHistory(); renderMessages();
     input.focus();
 }
 document.getElementById('composer').addEventListener('submit', e => {
-    e.preventDefault();
-    send();
+    e.preventDefault(); send();
 });
 document.getElementById('input').addEventListener('keydown', e => {
-    if(e.key === 'Enter' && !e.shiftKey){
-        e.preventDefault();
-        send();
-    }
+    if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); send(); }
 });
 loadAgents(); renderMessages();
