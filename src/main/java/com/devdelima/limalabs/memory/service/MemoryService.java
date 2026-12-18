@@ -20,11 +20,12 @@ public class MemoryService {
         this.root = Path.of(memoryPath).toAbsolutePath().normalize();
     }
 
-    public List<String> listDocuments() {
-        if (!Files.exists(root)) {
+    public List<String> list(String folder) {
+        Path dir = resolveSafely(folder);
+        if (!Files.exists(dir)) {
             return List.of();
         }
-        try (Stream<Path> paths = Files.walk(root)) {
+        try (Stream<Path> paths = Files.walk(dir)) {
             return paths
                     .filter(Files::isRegularFile)
                     .filter(path -> path.toString().endsWith(".md"))
@@ -32,37 +33,36 @@ public class MemoryService {
                     .sorted()
                     .toList();
         } catch (IOException e) {
-            throw new UncheckedIOException("Failed to list memory documents", e);
+            throw new UncheckedIOException("Failed to list memory folder: " + folder, e);
         }
     }
 
-    public String read(String relativePath) {
-        Path target = resolveSafely(relativePath);
+    public String read(String path) {
         try {
-            return Files.readString(target, StandardCharsets.UTF_8);
+            return Files.readString(resolveSafely(path), StandardCharsets.UTF_8);
         } catch (IOException e) {
-            throw new UncheckedIOException("Failed to read memory document: " + relativePath, e);
+            throw new UncheckedIOException("Memory document not found: " + path, e);
         }
     }
 
-    public void write(String relativePath, String content) {
-        Path target = resolveSafely(relativePath);
+    public void write(String path, String content) {
+        Path target = resolveSafely(path);
         try {
             Files.createDirectories(target.getParent());
             Files.writeString(target, content, StandardCharsets.UTF_8);
         } catch (IOException e) {
-            throw new UncheckedIOException("Failed to write memory document: " + relativePath, e);
+            throw new UncheckedIOException("Failed to write memory document: " + path, e);
         }
     }
 
-    public boolean exists(String relativePath) {
-        return Files.exists(resolveSafely(relativePath));
+    public boolean exists(String path) {
+        return Files.exists(resolveSafely(path));
     }
 
-    private Path resolveSafely(String relativePath) {
-        Path target = root.resolve(relativePath).normalize();
+    private Path resolveSafely(String path) {
+        Path target = root.resolve(path).normalize();
         if (!target.startsWith(root)) {
-            throw new IllegalArgumentException("Path escapes memory folder: " + relativePath);
+            throw new IllegalArgumentException("Invalid memory path: " + path);
         }
         return target;
     }
