@@ -3,91 +3,45 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Lima Labs — Painel do CEO</title>
-    <style>
-        * { box-sizing: border-box; margin: 0; font-family: system-ui, sans-serif; }
-        body { background: #F7F5F0; color: #1A1A1A; padding: 24px; max-width: 900px; margin: 0 auto; }
-        h1 { font-size: 28px; margin-bottom: 4px; }
-        .sub { color: #6B6B6B; margin-bottom: 24px; }
-        .card { background: #fff; border: 1px solid #E5E0D5; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
-        .card h2 { font-size: 18px; margin-bottom: 12px; }
-        .tag { display: inline-block; background: #E76F00; color: #fff; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; margin-bottom: 8px; }
-        pre { white-space: pre-wrap; font-size: 14px; line-height: 1.5; background: #FAF8F3; padding: 12px; border-radius: 8px; max-height: 300px; overflow-y: auto; }
-        button { background: #1A1A1A; color: #fff; border: 0; padding: 10px 18px; border-radius: 8px; cursor: pointer; font-size: 14px; margin-right: 8px; margin-top: 12px; }
-        button.reject { background: #fff; color: #1A1A1A; border: 1px solid #1A1A1A; }
-        button:hover { opacity: .85; }
-        select, textarea, input { width: 100%; padding: 10px; border: 1px solid #E5E0D5; border-radius: 8px; margin-bottom: 10px; font-size: 14px; }
-        .empty { color: #6B6B6B; }
-    </style>
+    <title>Lima Labs — Mesa do CEO</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,900&family=Archivo:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/panel.css">
 </head>
 <body>
-<h1>Lima Labs</h1>
-<p class="sub">Uma empresa de agentes. Um CEO humano.</p>
+<div class="wrap">
+    <header>
+        <div>
+            <div class="brand">Lima<span>.</span>Labs</div>
+            <p class="motto">Uma empresa de agentes. Um CEO humano. Esta é a sua mesa.</p>
+        </div>
+        <div class="queue-count"><b id="count">–</b><small>decisões esperando você</small></div>
+    </header>
 
-<div class="card">
-    <h2>Disparar pipeline de ideias</h2>
-    <input id="focus" placeholder="Foco da pesquisa (opcional)">
-    <button onclick="pipeline()">Pesquisar + banca julga</button>
-    <p id="pipelineStatus"></p>
+    <section class="tools">
+        <div class="tool">
+            <h2>Pipeline de ideias</h2>
+            <p>O pesquisador propõe cinco ideias e a banca julga a primeira. O veredito cai na fila abaixo.</p>
+            <input id="focus" placeholder="Foco da pesquisa (opcional)">
+            <button class="primary" id="pipelineBtn">Disparar pipeline</button>
+            <p class="status" id="pipelineStatus"></p>
+        </div>
+        <div class="tool">
+            <h2>Falar com um agente</h2>
+            <p>Conversa direta com qualquer agente da empresa, sem passar pelo conselheiro.</p>
+            <select id="agent"></select>
+            <textarea id="message" rows="2" placeholder="Sua mensagem"></textarea>
+            <button class="primary" id="chatBtn">Enviar</button>
+            <div class="answer md" id="answer" hidden></div>
+        </div>
+    </section>
+
+    <div class="queue-head">
+        <h2>Fila de aprovações</h2>
+        <div class="filters" id="filters"></div>
+    </div>
+    <div id="approvals"><p class="empty">Carregando a pauta...</p></div>
 </div>
-
-<div class="card">
-    <h2>Falar com um agente</h2>
-    <select id="agent"></select>
-    <textarea id="message" rows="3" placeholder="Sua mensagem para o agente"></textarea>
-    <button onclick="chat()">Enviar</button>
-    <pre id="answer" style="display:none"></pre>
-</div>
-
-<h2 style="margin:24px 0 12px">Fila de aprovações</h2>
-<div id="approvals"><p class="empty">Carregando...</p></div>
-
-<script>
-    async function loadAgents() {
-        const agents = await (await fetch('/api/agents')).json();
-        document.getElementById('agent').innerHTML =
-            agents.map(a => `<option>${a}</option>`).join('');
-    }
-    async function loadApprovals() {
-        const list = await (await fetch('/api/approvals/pending')).json();
-        const box = document.getElementById('approvals');
-        if (!list.length) { box.innerHTML = '<p class="empty">Nenhuma aprovação pendente. A empresa está em dia, CEO.</p>'; return; }
-        box.innerHTML = list.map(a => `
-    <div class="card">
-      <span class="tag">${a.type}</span>
-      <h2>${a.title}</h2>
-      <p class="sub">Pedido por ${a.requestedBy}</p>
-      <pre>${a.description}</pre>
-      <button onclick="decide('${a.id}', true)">Aprovar</button>
-      <button class="reject" onclick="decide('${a.id}', false)">Negar</button>
-    </div>`).join('');
-    }
-    async function decide(id, approved) {
-        const reason = prompt(approved ? 'Motivo da aprovação:' : 'Motivo da negação:') || '';
-        await fetch(`/api/approvals/${id}/decide`, {
-            method: 'POST', headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({approved: String(approved), reason})
-        });
-        loadApprovals();
-    }
-    async function chat() {
-        const answer = document.getElementById('answer');
-        answer.style.display = 'block'; answer.textContent = 'Agente pensando...';
-        const res = await (await fetch('/api/agents/chat', {
-            method: 'POST', headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({agent: document.getElementById('agent').value,
-                message: document.getElementById('message').value})
-        })).json();
-        answer.textContent = res.answer || JSON.stringify(res);
-    }
-    async function pipeline() {
-        const res = await (await fetch('/api/agents/pipeline', {
-            method: 'POST', headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({focus: document.getElementById('focus').value})
-        })).json();
-        document.getElementById('pipelineStatus').textContent = res.status;
-    }
-    loadAgents(); loadApprovals();
-</script>
+<script src="/js/panel.js"></script>
 </body>
 </html>
