@@ -42,7 +42,7 @@ async function loadAgents(){
     document.getElementById('agentList').innerHTML = Object.entries(groups).map(([g, list]) => `
     <p class="group">${g}</p>
     ${list.map(p=>`
-      <button class="agent ${p.id===current?'active':''}" data-agent="${p.id}">
+      <button class="agent-btn ${p.id===current?'active':''}" data-agent="${p.id}">
         <span class="avatar">${p.name[0]}</span>
         <span><b>${p.name}</b><small>${p.role}</small></span>
       </button>`).join('')}`).join('');
@@ -55,7 +55,7 @@ function select(id){
     document.getElementById('agentName').textContent = p.name;
     document.getElementById('agentRole').textContent = p.role;
     document.getElementById('avatar').textContent = p.name[0];
-    document.getElementById('input').placeholder = `Fale com ${p.name}...`;
+    document.getElementById('input').placeholder = `Fale com ${p.name}... (Enter envia)`;
     loadAgents(); renderMessages();
 }
 function renderMessages(){
@@ -69,20 +69,19 @@ function renderMessages(){
         return;
     }
     box.innerHTML = msgs.map(m => `
-    <div class="msg ${m.from}">
+    <div class="msg ${m.from==='ceo' ? 'mine' : 'theirs'}">
       <p class="who">${m.from==='ceo' ? 'Você, CEO' : PEOPLE[current].name}</p>
       ${m.from==='ceo' ? `<p>${esc(m.text)}</p>` : md(m.text)}
     </div>`).join('');
     box.scrollTop = box.scrollHeight;
 }
-document.getElementById('composer').addEventListener('submit', async e => {
-    e.preventDefault();
+async function send(){
     const input = document.getElementById('input');
     const text = input.value.trim();
     if(!text) return;
     (history[current] ||= []).push({from:'ceo', text});
     input.value = ''; renderMessages();
-    const btn = e.target.querySelector('button');
+    const btn = document.querySelector('#composer button');
     btn.disabled = true; btn.textContent = 'Pensando...';
     try{
         const res = await (await fetch('/api/agents/chat', {method:'POST',
@@ -94,5 +93,16 @@ document.getElementById('composer').addEventListener('submit', async e => {
     }
     btn.disabled = false; btn.textContent = 'Enviar';
     renderMessages();
+    input.focus();
+}
+document.getElementById('composer').addEventListener('submit', e => {
+    e.preventDefault();
+    send();
+});
+document.getElementById('input').addEventListener('keydown', e => {
+    if(e.key === 'Enter' && !e.shiftKey){
+        e.preventDefault();
+        send();
+    }
 });
 loadAgents(); renderMessages();
