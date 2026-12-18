@@ -39,6 +39,43 @@ function loadAgents(){
     document.querySelectorAll('[data-agent]').forEach(btn =>
         btn.addEventListener('click', () => select(btn.dataset.agent)));
 }
+function renderHistoryPanel(){
+    const box = document.getElementById('historyList');
+    const entries = Object.entries(history)
+        .filter(([, msgs]) => msgs.length)
+        .map(([id, msgs]) => ({id, msgs, last: msgs[msgs.length - 1]}));
+    if(!entries.length){
+        box.innerHTML = '<p class="hist-empty">Nenhuma conversa ainda. '
+            + 'Suas conversas com a diretoria e as lideranças aparecem aqui.</p>';
+        return;
+    }
+    box.innerHTML = entries.map(e => `
+    <div class="hist-item" data-agent="${e.id}">
+      <div class="hist-head">
+        <b>${PEOPLE[e.id].name}</b>
+        <button class="hist-delete" data-delete="${e.id}" title="Apagar conversa">Apagar</button>
+      </div>
+      <small>${PEOPLE[e.id].role} · ${e.msgs.length} mensagens</small>
+      <p>${esc(e.last.text)}</p>
+    </div>`).join('')
+        + '<button class="hist-clear-all" id="clearAll">Apagar todas as conversas</button>';
+    box.querySelectorAll('.hist-item').forEach(item =>
+        item.addEventListener('click', () => select(item.dataset.agent)));
+    box.querySelectorAll('[data-delete]').forEach(btn =>
+        btn.addEventListener('click', e => {
+            e.stopPropagation();
+            if(confirm(`Apagar a conversa com ${PEOPLE[btn.dataset.delete].name}?`)){
+                delete history[btn.dataset.delete];
+                saveHistory(); renderMessages();
+            }
+        }));
+    document.getElementById('clearAll').addEventListener('click', () => {
+        if(confirm('Apagar todas as conversas?')){
+            Object.keys(history).forEach(k => delete history[k]);
+            saveHistory(); renderMessages();
+        }
+    });
+}
 function select(id){
     current = id;
     const p = PEOPLE[id];
@@ -56,14 +93,15 @@ function renderMessages(){
         box.innerHTML = `<div class="empty"><b>${p.name} está na sala.</b>
       ${p.role} da Lima Labs. Pergunte qualquer coisa — conhece a empresa,
       suas decisões recentes e a meta de R$ 10 mil/mês.</div>`;
-        return;
+    } else {
+        box.innerHTML = msgs.map(m => `
+      <div class="msg ${m.from==='ceo' ? 'mine' : 'theirs'}">
+        <p class="who">${m.from==='ceo' ? 'Você, CEO' : PEOPLE[current].name}</p>
+        ${m.from==='ceo' ? `<p>${esc(m.text)}</p>` : md(m.text)}
+      </div>`).join('');
+        box.scrollTop = box.scrollHeight;
     }
-    box.innerHTML = msgs.map(m => `
-    <div class="msg ${m.from==='ceo' ? 'mine' : 'theirs'}">
-      <p class="who">${m.from==='ceo' ? 'Você, CEO' : PEOPLE[current].name}</p>
-      ${m.from==='ceo' ? `<p>${esc(m.text)}</p>` : md(m.text)}
-    </div>`).join('');
-    box.scrollTop = box.scrollHeight;
+    renderHistoryPanel();
 }
 async function send(){
     const input = document.getElementById('input');

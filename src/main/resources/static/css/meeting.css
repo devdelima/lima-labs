@@ -29,3 +29,13 @@ input:focus,textarea:focus{outline:2px solid var(--orange);outline-offset:1px}
 .speech .text p{margin-bottom:8px}
 #composer{display:flex;gap:10px;margin-top:20px;position:sticky;bottom:0;background:var(--paper);padding:14px 0}
 #composer textarea{flex:1;margin:0;resize:none}
+
+.main-nav{display:flex;gap:28px;border-bottom:1px solid var(--line);margin-bottom:28px;flex-wrap:wrap}
+.main-nav a{color:var(--muted);text-decoration:none;font-weight:700;font-size:15px;
+    padding:14px 2px;border-bottom:3px solid transparent;margin-bottom:-1px}
+.main-nav a:hover{color:var(--orange)}
+.main-nav a.active{color:var(--ink);border-bottom-color:var(--orange)}
+.side-nav{display:flex;flex-direction:column;gap:4px;margin-bottom:20px}
+.side-nav a{color:var(--muted);text-decoration:none;font-weight:700;font-size:14px;padding:7px 10px}
+.side-nav a:hover{color:var(--orange)}
+.side-nav a.active{color:var(--ink);border-left:3px solid var(--orange);background:var(--panel)}

@@ -11,7 +11,12 @@
 <body>
 <div class="layout">
     <aside class="sidebar">
-        <a class="back" href="/">← Mesa do CEO</a>
+        <nav class="side-nav">
+            <a href="/">Mesa do CEO</a>
+            <a href="/office.html">Escritório</a>
+            <a href="/chat.html" class="active">Conversas</a>
+            <a href="/meeting.html">Sala de Reunião</a>
+        </nav>
         <h1>Conversas</h1>
         <div id="agentList"></div>
     </aside>
@@ -25,10 +30,14 @@
         </header>
         <div class="messages" id="messages"></div>
         <form class="composer" id="composer">
-            <textarea id="input" rows="2" placeholder="Fale com Atlas..."></textarea>
+            <textarea id="input" rows="2" placeholder="Fale com Atlas... (Enter envia)"></textarea>
             <button type="submit" class="primary">Enviar</button>
         </form>
     </main>
+    <aside class="history-panel">
+        <h2>Histórico</h2>
+        <div id="historyList"></div>
+    </aside>
 </div>
 <script src="/js/chat.js"></script>
 </body>

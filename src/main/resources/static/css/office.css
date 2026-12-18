@@ -1,0 +1,42 @@
+:root{--paper:#F7F5F0;--ink:#16130E;--muted:#6E675C;--line:#DDD5C4;--orange:#E76F00;
+    --green:#1E7A46;--amber:#9A6700;--panel:#FFFDF8;--floor:#EFE9DC}
+*{box-sizing:border-box;margin:0}
+body{background:var(--paper);color:var(--ink);font-family:Archivo,system-ui,sans-serif}
+.wrap{max-width:1240px;margin:0 auto;padding:36px 24px 80px}
+.back{color:var(--muted);text-decoration:none;font-size:14px}
+.back:hover{color:var(--orange)}
+h1{font-family:Fraunces,Georgia,serif;font-size:44px;margin:12px 0 4px}
+.subtitle{color:var(--muted);margin-bottom:24px}
+.floor{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:860px){.floor{grid-template-columns:1fr}}
+.room{background:var(--floor);border:3px solid var(--ink);padding:18px;min-height:220px}
+.room h2{font-family:Fraunces,Georgia,serif;font-size:22px;margin-bottom:16px}
+.room.banca{background:#E9E2D2}
+.desks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.desk{background:var(--panel);border:1px solid var(--line);padding:14px;text-align:center;position:relative}
+.desk .avatar{width:52px;height:52px;border-radius:50%;background:var(--muted);color:var(--paper);
+    display:flex;align-items:center;justify-content:center;margin:0 auto 8px;
+    font-family:Fraunces,Georgia,serif;font-weight:900;font-size:22px}
+.desk.working .avatar{background:var(--orange)}
+.desk.meeting .avatar{background:var(--ink)}
+.desk.waiting .avatar{background:var(--amber)}
+.desk b{display:block;font-size:15px}
+.desk small{color:var(--muted);font-size:12px;display:block;margin-bottom:8px}
+.desk .task{font-size:12px;line-height:1.45;color:var(--muted);min-height:34px}
+.desk.working .task{color:var(--ink);font-weight:500}
+.desk .lamp{position:absolute;top:10px;right:10px;width:10px;height:10px;border-radius:50%;background:var(--line)}
+.desk.working .lamp{background:var(--green)}
+.desk.waiting .lamp{background:var(--amber)}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.desk.working .avatar{animation:bob 1.2s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.desk.working .avatar{animation:none}}
+
+.main-nav{display:flex;gap:28px;border-bottom:1px solid var(--line);margin-bottom:28px;flex-wrap:wrap}
+.main-nav a{color:var(--muted);text-decoration:none;font-weight:700;font-size:15px;
+    padding:14px 2px;border-bottom:3px solid transparent;margin-bottom:-1px}
+.main-nav a:hover{color:var(--orange)}
+.main-nav a.active{color:var(--ink);border-bottom-color:var(--orange)}
+.side-nav{display:flex;flex-direction:column;gap:4px;margin-bottom:20px}
+.side-nav a{color:var(--muted);text-decoration:none;font-weight:700;font-size:14px;padding:7px 10px}
+.side-nav a:hover{color:var(--orange)}
+.side-nav a.active{color:var(--ink);border-left:3px solid var(--orange);background:var(--panel)}
