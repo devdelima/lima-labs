@@ -1,6 +1,7 @@
 package com.devdelima.limalabs.agents.service;
 
 import com.devdelima.limalabs.approvals.service.ApprovalService;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import java.util.LinkedHashMap;
@@ -31,7 +32,8 @@ public class BoardService {
         this.approvals = approvals;
     }
 
-    public Map<String, String> evaluate(String idea) {
+    @Async
+    public void evaluate(String idea) {
         Map<String, String> verdicts = new LinkedHashMap<>();
         for (String member : BOARD) {
             String verdict;
@@ -49,7 +51,6 @@ public class BoardService {
                 report.append("## ").append(member).append("\n").append(verdict).append("\n\n"));
         approvals.request("IDEA", "Veredito da banca: " + firstLine(idea),
                 report.toString(), "pesquisa/banca");
-        return verdicts;
     }
 
     private void pause() {

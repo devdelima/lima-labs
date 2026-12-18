@@ -39,6 +39,7 @@ public class AgentController {
 
     @PostMapping("/board")
     public Map<String, String> board(@RequestBody Map<String, String> request) {
-        return board.evaluate(request.get("idea"));
+        board.evaluate(request.get("idea"));
+        return Map.of("status", "Avaliação iniciada. O veredito cai na fila de aprovações.");
     }
 }
